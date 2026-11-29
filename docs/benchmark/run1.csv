@@ -1,0 +1,34 @@
+size,operation,approach,microsPerOp
+1000,build,InventoryIndex,15162.700
+1000,build,SQLite+index,130778.000
+1000,exact lookup,HashMap,2.221
+1000,exact lookup,SQLite+index,57.772
+1000,exact lookup,Linear scan,10.130
+1000,prefix search,TreeMap,87.736
+1000,prefix search,SQLite+index,304.559
+1000,prefix search,Linear scan,68.354
+1000,update + lowest,Min-heap,45.124
+1000,update + lowest,SQLite+index,104.458
+1000,update + lowest,Linear scan,9.019
+10000,build,InventoryIndex,122401.200
+10000,build,SQLite+index,1216597.400
+10000,exact lookup,HashMap,1.876
+10000,exact lookup,SQLite+index,54.470
+10000,exact lookup,Linear scan,96.676
+10000,prefix search,TreeMap,81.774
+10000,prefix search,SQLite+index,300.191
+10000,prefix search,Linear scan,395.429
+10000,update + lowest,Min-heap,34.815
+10000,update + lowest,SQLite+index,100.681
+10000,update + lowest,Linear scan,68.134
+100000,build,InventoryIndex,261106.500
+100000,build,SQLite+index,8987013.000
+100000,exact lookup,HashMap,1.242
+100000,exact lookup,SQLite+index,48.017
+100000,exact lookup,Linear scan,909.424
+100000,prefix search,TreeMap,84.041
+100000,prefix search,SQLite+index,263.204
+100000,prefix search,Linear scan,3608.905
+100000,update + lowest,Min-heap,20.523
+100000,update + lowest,SQLite+index,86.409
+100000,update + lowest,Linear scan,660.133

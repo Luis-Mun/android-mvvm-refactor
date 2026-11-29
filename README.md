@@ -10,6 +10,8 @@ The original app (`FirstApp_LuisMunoz`, built for SNHU CS-360) did everything in
 - Add, increment/decrement, and delete inventory items shown in a 2-column grid
 - Send an SMS alert when an item's quantity reaches 0 (asks for the alert phone number and the `SEND_SMS` permission at that moment, then reports whether the text was really sent)
 - Set the alert phone number and log out from the overflow menu
+- Search items by name prefix, sort by name or quantity, and see the lowest-stock items at a glance
+- Adding an item that already exists (ignoring case and spaces) adds to its quantity instead of creating a duplicate row
 
 ## Architecture
 
@@ -24,6 +26,7 @@ View (Activity, XML, Adapter)  ->  ViewModel  ->  Repository (interface)  ->  Ro
 | Repository | `data.repository` | Single source of truth; runs DB work off the main thread |
 | Data | `data.dao`, `data.database` | Room entities, DAOs, database |
 | Model | `model` | `Item`, `User` |
+| Inventory index | `inventory` | `InventoryIndex`: `HashMap` lookups, `TreeMap` prefix search, min-heap for lowest stock ([benchmark](docs/benchmark.md)) |
 | Utils | `utils` | `Validator`, `PasswordHasher`, `Event`, `SmsNotifier`, `AlertSettings`, `AppConfig` |
 
 See [docs/architecture.md](docs/architecture.md) for a diagram and [docs/refactor-notes.md](docs/refactor-notes.md) for a before/after of what moved where.
@@ -43,8 +46,8 @@ SMS sending only works on a device/emulator that supports telephony. The alert r
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest          # 31 JVM unit tests (ViewModels, validation, hashing)
-./gradlew connectedDebugAndroidTest  # Room DAO tests, needs a device/emulator
+./gradlew testDebugUnitTest          # 51 JVM unit tests (ViewModels, index, validation, hashing)
+./gradlew connectedDebugAndroidTest  # Room DAO tests + benchmark, needs a device/emulator
 ```
 
 - `MainViewModelTest`, `LoginViewModelTest`: use in-memory fake repositories, no Android required
@@ -62,3 +65,5 @@ Add screenshots to `screenshots/` after running the app (login, inventory grid, 
 - Items are shared across all users (same as the original app); per-user inventories are a natural next step and are required for the cloud-sync project
 - Old data in the legacy `AppDatabase.db` file is not migrated; the Room database uses a new file (`inventory.db`) and users re-register
 - Callbacks + executor instead of coroutines/Flow, to keep the project in Java
+- The search index is rebuilt on the main thread whenever the data changes (about 16 ms at 1,000 items, 260 ms at 100,000); very large inventories would need incremental updates or a background rebuild
+- Duplicate names are blocked in the ViewModel; a database `UNIQUE` constraint is planned for the databases enhancement

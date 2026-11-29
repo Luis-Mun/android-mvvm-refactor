@@ -8,11 +8,19 @@ import android.content.Intent;
 import android.content.IntentFilter;
 import android.content.pm.PackageManager;
 import android.os.Bundle;
+import android.text.Editable;
 import android.text.InputType;
+import android.text.TextUtils;
+import android.text.TextWatcher;
 import android.view.Menu;
 import android.view.MenuItem;
+import android.view.View;
+import android.widget.AdapterView;
+import android.widget.ArrayAdapter;
 import android.widget.Button;
 import android.widget.EditText;
+import android.widget.Spinner;
+import android.widget.TextView;
 import android.widget.Toast;
 
 import androidx.activity.result.ActivityResultLauncher;
@@ -25,6 +33,7 @@ import androidx.recyclerview.widget.GridLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
 import com.example.firstapp_luismunoz.R;
+import com.example.firstapp_luismunoz.inventory.InventoryIndex.SortOrder;
 import com.example.firstapp_luismunoz.model.Item;
 import com.example.firstapp_luismunoz.ui.ViewModelFactory;
 import com.example.firstapp_luismunoz.ui.login.LoginActivity;
@@ -32,6 +41,9 @@ import com.example.firstapp_luismunoz.utils.AlertSettings;
 import com.example.firstapp_luismunoz.utils.Event;
 import com.example.firstapp_luismunoz.utils.SmsNotifier;
 import com.example.firstapp_luismunoz.utils.Validator;
+
+import java.util.ArrayList;
+import java.util.List;
 
 /**
  * View only: renders ViewModel state and forwards user input. No database code lives here.
@@ -44,6 +56,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Liste
     private AlertSettings alertSettings;
     private EditText nameInput;
     private EditText quantityInput;
+    private EditText searchInput;
     private Button addButton;
 
     /** SMS text waiting for the user to grant SEND_SMS or to enter an alert phone number. */
@@ -88,7 +101,27 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Liste
         addButton.setOnClickListener(v ->
                 viewModel.addItem(nameInput.getText().toString(), quantityInput.getText().toString()));
 
-        viewModel.getItems().observe(this, adapter::submitList);
+        setUpSearchAndSort();
+
+        TextView noMatches = findViewById(R.id.text_no_matches);
+        viewModel.getItems().observe(this, items -> {
+            adapter.submitList(items); // DiffUtil rebinds only the cells that changed
+            boolean searching = searchInput.getText().length() > 0;
+            noMatches.setVisibility(searching && items.isEmpty() ? View.VISIBLE : View.GONE);
+        });
+        TextView lowestStockText = findViewById(R.id.text_lowest_stock);
+        viewModel.getLowestStock().observe(this, lowest -> {
+            if (lowest.isEmpty()) {
+                lowestStockText.setVisibility(View.GONE);
+                return;
+            }
+            List<String> parts = new ArrayList<>();
+            for (Item item : lowest) {
+                parts.add(getString(R.string.lowest_stock_item_format, item.getName(), item.getQuantity()));
+            }
+            lowestStockText.setText(getString(R.string.lowest_stock_format, TextUtils.join(", ", parts)));
+            lowestStockText.setVisibility(View.VISIBLE);
+        });
         viewModel.isBusy().observe(this, busy -> addButton.setEnabled(!busy));
         viewModel.getMessages().observe(this, this::showIfPresent);
         viewModel.getErrors().observe(this, this::showIfPresent);
@@ -103,6 +136,33 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Liste
         // Not exported: only this app's own PendingIntent can deliver the result.
         ContextCompat.registerReceiver(this, smsSentReceiver,
                 new IntentFilter(SmsNotifier.ACTION_SMS_SENT), ContextCompat.RECEIVER_NOT_EXPORTED);
+    }
+
+    /** Search filters as the user types; the spinner picks the sort order. */
+    private void setUpSearchAndSort() {
+        searchInput = findViewById(R.id.input_search);
+        searchInput.addTextChangedListener(new TextWatcher() {
+            @Override public void beforeTextChanged(CharSequence s, int start, int count, int after) { }
+            @Override public void onTextChanged(CharSequence s, int start, int before, int count) { }
+            @Override public void afterTextChanged(Editable s) { viewModel.setSearchQuery(s.toString()); }
+        });
+
+        Spinner sortSpinner = findViewById(R.id.spinner_sort);
+        ArrayAdapter<CharSequence> sortAdapter = ArrayAdapter.createFromResource(
+                this, R.array.sort_options, android.R.layout.simple_spinner_item);
+        sortAdapter.setDropDownViewResource(android.R.layout.simple_spinner_dropdown_item);
+        sortSpinner.setAdapter(sortAdapter);
+        // The string-array order matches the SortOrder enum order.
+        sortSpinner.setSelection(viewModel.getSortOrder().ordinal());
+        sortSpinner.setOnItemSelectedListener(new AdapterView.OnItemSelectedListener() {
+            @Override
+            public void onItemSelected(AdapterView<?> parent, View view, int position, long id) {
+                viewModel.setSortOrder(SortOrder.values()[position]);
+            }
+
+            @Override
+            public void onNothingSelected(AdapterView<?> parent) { }
+        });
     }
 
     @Override

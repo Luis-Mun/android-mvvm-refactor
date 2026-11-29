@@ -161,4 +161,73 @@ public class MainViewModelTest {
 
         assertEquals(2, viewModel.getItems().getValue().size());
     }
+
+    // --- Milestone Three: duplicate detection, search, sort, lowest stock ---
+
+    @Test
+    public void addItem_existingNameDifferentCase_addsToQuantityInsteadOfNewRow() {
+        viewModel.addItem("Apples", "5");
+        viewModel.addItem("  APPLES ", "3");
+
+        assertEquals(1, repository.snapshot().size());
+        assertEquals(8, repository.snapshot().get(0).getQuantity());
+        assertEquals("Added 3 to Apples (now 8)", viewModel.getMessages().getValue().getContentIfNotHandled());
+    }
+
+    @Test
+    public void addItem_restockOverMaximum_reportsErrorAndKeepsQuantity() {
+        viewModel.addItem("Apples", "999999");
+        viewModel.addItem("apples", "1");
+
+        assertEquals(999999, repository.snapshot().get(0).getQuantity());
+        assertEquals("Apples would go over 999999", viewModel.getErrors().getValue().getContentIfNotHandled());
+    }
+
+    @Test
+    public void setSearchQuery_filtersByPrefixIgnoringCase() {
+        viewModel.addItem("Apples", "5");
+        viewModel.addItem("apricots", "2");
+        viewModel.addItem("Bananas", "1");
+
+        viewModel.setSearchQuery("AP");
+        assertEquals(java.util.Arrays.asList("Apples", "apricots"), names(viewModel.getItems().getValue()));
+
+        viewModel.setSearchQuery("zzz");
+        assertTrue(viewModel.getItems().getValue().isEmpty());
+
+        viewModel.setSearchQuery("");
+        assertEquals(3, viewModel.getItems().getValue().size());
+    }
+
+    @Test
+    public void setSortOrder_quantity_reordersAndKeepsSearchFilter() {
+        viewModel.addItem("Apples", "5");
+        viewModel.addItem("Avocados", "1");
+        viewModel.addItem("Bananas", "0");
+
+        viewModel.setSortOrder(com.example.firstapp_luismunoz.inventory.InventoryIndex.SortOrder.QUANTITY_LOW_FIRST);
+        assertEquals(java.util.Arrays.asList("Bananas", "Avocados", "Apples"), names(viewModel.getItems().getValue()));
+
+        viewModel.setSearchQuery("a");
+        assertEquals(java.util.Arrays.asList("Avocados", "Apples"), names(viewModel.getItems().getValue()));
+    }
+
+    @Test
+    public void lowestStock_tracksQuantityChanges() {
+        viewModel.addItem("Apples", "5");
+        viewModel.addItem("Bananas", "2");
+        viewModel.addItem("Cherries", "9");
+        viewModel.addItem("Dates", "7");
+        assertEquals(java.util.Arrays.asList("Bananas", "Apples", "Dates"), names(viewModel.getLowestStock().getValue()));
+
+        Item bananas = repository.snapshot().get(1);
+        viewModel.adjustQuantity(bananas, +10);
+        assertEquals(java.util.Arrays.asList("Apples", "Dates", "Cherries"), names(viewModel.getLowestStock().getValue()));
+    }
+
+    private static java.util.List<String> names(java.util.List<Item> items) {
+        java.util.List<String> names = new java.util.ArrayList<>();
+        for (Item item : items) names.add(item.getName());
+        return names;
+    }
 }
