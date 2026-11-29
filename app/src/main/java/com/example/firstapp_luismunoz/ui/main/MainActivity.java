@@ -52,6 +52,9 @@ import java.util.List;
  */
 public class MainActivity extends AppCompatActivity implements ItemAdapter.Listener {
 
+    /** The signed-in user's id, set by LoginActivity. Without it the screen returns to login. */
+    public static final String EXTRA_USER_ID = "com.example.firstapp_luismunoz.EXTRA_USER_ID";
+
     private MainViewModel viewModel;
     private AlertSettings alertSettings;
     private EditText nameInput;
@@ -83,9 +86,14 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Liste
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
+        long userId = getIntent().getLongExtra(EXTRA_USER_ID, ViewModelFactory.NO_USER);
+        if (userId == ViewModelFactory.NO_USER) {
+            logOut(); // no signed-in user: never show an inventory
+            return;
+        }
         setContentView(R.layout.activity_main);
 
-        viewModel = new ViewModelProvider(this, new ViewModelFactory(getApplication()))
+        viewModel = new ViewModelProvider(this, new ViewModelFactory(getApplication(), userId))
                 .get(MainViewModel.class);
         alertSettings = new AlertSettings(this);
 
@@ -167,7 +175,7 @@ public class MainActivity extends AppCompatActivity implements ItemAdapter.Liste
 
     @Override
     protected void onDestroy() {
-        unregisterReceiver(smsSentReceiver);
+        if (viewModel != null) unregisterReceiver(smsSentReceiver);
         super.onDestroy();
     }
 

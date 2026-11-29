@@ -6,7 +6,9 @@ The original app (`FirstApp_LuisMunoz`, built for SNHU CS-360) did everything in
 
 ## What the app does
 
-- Register / log in (passwords are stored as salted PBKDF2 hashes)
+- Register / log in (passwords are stored as salted PBKDF2-HMAC-SHA512 hashes; 5 failed logins lock the form for 30 seconds)
+- Each user has their own inventory; the database enforces one item per name per user and no negative quantities
+- Upgrading from the original CS 360 app imports its accounts and items (hashing the old plain-text passwords) and deletes the old file ([database design](docs/database.md))
 - Add, increment/decrement, and delete inventory items shown in a 2-column grid
 - Send an SMS alert when an item's quantity reaches 0 (asks for the alert phone number and the `SEND_SMS` permission at that moment, then reports whether the text was really sent)
 - Set the alert phone number and log out from the overflow menu
@@ -46,8 +48,8 @@ SMS sending only works on a device/emulator that supports telephony. The alert r
 ## Tests
 
 ```bash
-./gradlew testDebugUnitTest          # 51 JVM unit tests (ViewModels, index, validation, hashing)
-./gradlew connectedDebugAndroidTest  # Room DAO tests + benchmark, needs a device/emulator
+./gradlew testDebugUnitTest          # 56 JVM unit tests (ViewModels, index, validation, hashing, lockout)
+./gradlew connectedDebugAndroidTest  # DAO, constraint, migration, legacy-import and login tests + benchmarks, needs a device/emulator
 ```
 
 - `MainViewModelTest`, `LoginViewModelTest`: use in-memory fake repositories, no Android required
@@ -62,8 +64,6 @@ Add screenshots to `screenshots/` after running the app (login, inventory grid, 
 
 ## Known limitations / future work
 
-- Items are shared across all users (same as the original app); per-user inventories are a natural next step and are required for the cloud-sync project
-- Old data in the legacy `AppDatabase.db` file is not migrated; the Room database uses a new file (`inventory.db`) and users re-register
 - Callbacks + executor instead of coroutines/Flow, to keep the project in Java
 - The search index is rebuilt on the main thread whenever the data changes (about 16 ms at 1,000 items, 260 ms at 100,000); very large inventories would need incremental updates or a background rebuild
-- Duplicate names are blocked in the ViewModel; a database `UNIQUE` constraint is planned for the databases enhancement
+- The login lockout is in memory and resets when the app restarts (the password hash is the real protection)

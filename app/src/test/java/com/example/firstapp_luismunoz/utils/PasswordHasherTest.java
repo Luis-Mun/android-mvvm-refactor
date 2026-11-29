@@ -34,4 +34,21 @@ public class PasswordHasherTest {
         assertFalse(PasswordHasher.verify("x", "pbkdf2$abc$!!$!!"));
         assertFalse(PasswordHasher.verify("x", null));
     }
+
+    @Test
+    public void newHash_usesCurrentIterationsAndDoesNotNeedRehash() {
+        String stored = PasswordHasher.hash("secret1");
+        org.junit.Assert.assertTrue(stored.startsWith(PasswordHasher.SCHEME + "$" + PasswordHasher.ITERATIONS + "$"));
+        org.junit.Assert.assertFalse(PasswordHasher.needsRehash(stored));
+    }
+
+    @Test
+    public void olderLowerIterationHash_stillVerifiesButNeedsRehash() {
+        // A hash in the Milestone Two format: PBKDF2-HMAC-SHA256, 120,000 iterations, "pbkdf2" scheme.
+        String old = PasswordHasherTestSupport.hashWithIterations("secret1", 120_000);
+        org.junit.Assert.assertTrue(PasswordHasher.verify("secret1", old));
+        org.junit.Assert.assertTrue(PasswordHasher.needsRehash(old));
+        org.junit.Assert.assertTrue(PasswordHasher.needsRehash("not-a-hash"));
+        org.junit.Assert.assertTrue(PasswordHasher.needsRehash(null));
+    }
 }

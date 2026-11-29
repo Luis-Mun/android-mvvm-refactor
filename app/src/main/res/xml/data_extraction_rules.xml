@@ -1,19 +1,20 @@
-<?xml version="1.0" encoding="utf-8"?><!--
-   Sample data extraction rules file; uncomment and customize as necessary.
-   See https://developer.android.com/about/versions/12/backup-restore#xml-changes
-   for details.
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    Android 12+ backup and device-transfer rules (this app's minSdk is 34, so these are the rules
+    that apply). The inventory database holds account password hashes and every user's items, and
+    the alert settings hold a personal phone number. Neither is copied to cloud backup or to a new
+    device: a stolen backup should not give an attacker hashes to guess offline.
+    The legacy AppDatabase.db (plain-text passwords) is excluded too, in case it still exists.
 -->
 <data-extraction-rules>
     <cloud-backup>
-        <!-- TODO: Use <include> and <exclude> to control what is backed up.
-        <include .../>
-        <exclude .../>
-        -->
+        <!-- "." covers every database file, including inventory.db-wal/-shm and AppDatabase.db -->
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="alert_settings.xml" />
     </cloud-backup>
-    <!--
     <device-transfer>
-        <include .../>
-        <exclude .../>
+        <!-- "." covers every database file, including inventory.db-wal/-shm and AppDatabase.db -->
+        <exclude domain="database" path="." />
+        <exclude domain="sharedpref" path="alert_settings.xml" />
     </device-transfer>
-    -->
 </data-extraction-rules>

@@ -5,6 +5,7 @@ import androidx.lifecycle.MutableLiveData;
 import androidx.lifecycle.Observer;
 import androidx.lifecycle.ViewModel;
 
+import com.example.firstapp_luismunoz.data.repository.DuplicateItemException;
 import com.example.firstapp_luismunoz.data.repository.ItemRepository;
 import com.example.firstapp_luismunoz.data.repository.RepositoryCallback;
 import com.example.firstapp_luismunoz.inventory.InventoryIndex;
@@ -130,7 +131,8 @@ public class MainViewModel extends ViewModel {
             @Override
             public void onError(Exception e) {
                 busy.postValue(false);
-                errors.postValue(new Event<>("Could not add item"));
+                errors.postValue(new Event<>(e instanceof DuplicateItemException
+                        ? name + " already exists" : "Could not add item"));
             }
         });
     }

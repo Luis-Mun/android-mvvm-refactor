@@ -225,6 +225,16 @@ public class MainViewModelTest {
         assertEquals(java.util.Arrays.asList("Apples", "Dates", "Cherries"), names(viewModel.getLowestStock().getValue()));
     }
 
+    @Test
+    public void addItem_databaseRejectsDuplicate_reportsAccurateMessage() {
+        repository.rejectNextAddAsDuplicate = true;
+
+        viewModel.addItem("Apples", "5");
+
+        assertEquals("Apples already exists", viewModel.getErrors().getValue().getContentIfNotHandled());
+        assertFalse(viewModel.isBusy().getValue());
+    }
+
     private static java.util.List<String> names(java.util.List<Item> items) {
         java.util.List<String> names = new java.util.ArrayList<>();
         for (Item item : items) names.add(item.getName());

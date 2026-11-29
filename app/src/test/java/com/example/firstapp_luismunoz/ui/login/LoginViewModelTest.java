@@ -19,11 +19,12 @@ public class LoginViewModelTest {
 
     private FakeUserRepository repository;
     private LoginViewModel viewModel;
+    private long now = 1_000_000;
 
     @Before
     public void setUp() {
         repository = new FakeUserRepository();
-        viewModel = new LoginViewModel(repository);
+        viewModel = new LoginViewModel(repository, () -> now);
     }
 
     @Test
@@ -64,7 +65,7 @@ public class LoginViewModelTest {
 
         viewModel.login("luis", "secret1");
 
-        assertEquals("luis", viewModel.getLoginSuccess().getValue().getContentIfNotHandled());
+        assertEquals(Long.valueOf(1), viewModel.getLoginSuccess().getValue().getContentIfNotHandled());
         assertFalse(viewModel.isBusy().getValue());
     }
 
@@ -87,5 +88,36 @@ public class LoginViewModelTest {
 
         assertEquals("Login failed. Please try again.", viewModel.getMessages().getValue().getContentIfNotHandled());
         assertFalse(viewModel.isBusy().getValue());
+    }
+
+    // --- Milestone Four: login attempt limit ---
+
+    @Test
+    public void login_fiveFailures_locksTheFormForThirtySeconds() {
+        viewModel.register("luis", "secret1");
+        for (int i = 0; i < LoginViewModel.MAX_FAILED_ATTEMPTS; i++) viewModel.login("luis", "wrong");
+        assertEquals("Too many failed attempts. Try again in 30 seconds.",
+                viewModel.getMessages().getValue().getContentIfNotHandled());
+
+        now += 10_000;
+        viewModel.login("luis", "secret1"); // correct password, but still locked
+        assertNull(viewModel.getLoginSuccess().getValue());
+        assertEquals("Too many failed attempts. Try again in 20 seconds.",
+                viewModel.getMessages().getValue().getContentIfNotHandled());
+
+        now += 20_000;
+        viewModel.login("luis", "secret1");
+        assertEquals(Long.valueOf(1), viewModel.getLoginSuccess().getValue().getContentIfNotHandled());
+    }
+
+    @Test
+    public void login_successResetsTheFailureCount() {
+        viewModel.register("luis", "secret1");
+        for (int i = 0; i < LoginViewModel.MAX_FAILED_ATTEMPTS - 1; i++) viewModel.login("luis", "wrong");
+        viewModel.login("luis", "secret1");
+        viewModel.getLoginSuccess().getValue().getContentIfNotHandled();
+
+        viewModel.login("luis", "wrong");
+        assertEquals("Invalid credentials", viewModel.getMessages().getValue().getContentIfNotHandled());
     }
 }

@@ -20,6 +20,7 @@ public class RoomUserRepository implements UserRepository {
     public void register(String username, String password, RepositoryCallback<Boolean> callback) {
         ioExecutor.execute(() -> {
             try {
+                // Hashing is deliberately slow (about a second on a phone), so it runs off the main thread.
                 long rowId = dao.insert(new User(username, PasswordHasher.hash(password)));
                 callback.onSuccess(rowId != -1);
             } catch (Exception e) {
@@ -29,11 +30,19 @@ public class RoomUserRepository implements UserRepository {
     }
 
     @Override
-    public void login(String username, String password, RepositoryCallback<Boolean> callback) {
+    public void login(String username, String password, RepositoryCallback<Long> callback) {
         ioExecutor.execute(() -> {
             try {
                 User user = dao.findByUsername(username);
-                callback.onSuccess(user != null && PasswordHasher.verify(password, user.getPasswordHash()));
+                if (user == null || !PasswordHasher.verify(password, user.getPasswordHash())) {
+                    callback.onSuccess(null);
+                    return;
+                }
+                // Hashes from before the iteration increase are upgraded while the password is known.
+                if (PasswordHasher.needsRehash(user.getPasswordHash())) {
+                    dao.updatePasswordHash(user.getId(), PasswordHasher.hash(password));
+                }
+                callback.onSuccess(user.getId());
             } catch (Exception e) {
                 callback.onError(e);
             }

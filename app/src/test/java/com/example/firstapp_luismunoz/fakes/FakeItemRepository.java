@@ -17,6 +17,8 @@ public class FakeItemRepository implements ItemRepository {
     private final MutableLiveData<List<Item>> liveItems = new MutableLiveData<>(new ArrayList<>());
     private long nextId = 1;
     public boolean failNextCall = false;
+    /** Simulates the database's UNIQUE(owner_id, name) rule rejecting the next insert. */
+    public boolean rejectNextAddAsDuplicate = false;
 
     @Override
     public LiveData<List<Item>> getItems() { return liveItems; }
@@ -24,6 +26,11 @@ public class FakeItemRepository implements ItemRepository {
     @Override
     public void addItem(String name, int quantity, RepositoryCallback<Item> callback) {
         if (consumeFailure()) { callback.onError(new RuntimeException("boom")); return; }
+        if (rejectNextAddAsDuplicate) {
+            rejectNextAddAsDuplicate = false;
+            callback.onError(new com.example.firstapp_luismunoz.data.repository.DuplicateItemException(name, null));
+            return;
+        }
         Item item = new Item(nextId++, name, quantity);
         store.add(item);
         publish();

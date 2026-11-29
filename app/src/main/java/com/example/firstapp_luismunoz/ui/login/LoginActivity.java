@@ -42,8 +42,10 @@ public class LoginActivity extends AppCompatActivity {
             if (message != null) Toast.makeText(this, message, Toast.LENGTH_SHORT).show();
         });
         viewModel.getLoginSuccess().observe(this, event -> {
-            if (event.getContentIfNotHandled() != null) {
-                startActivity(new Intent(this, MainActivity.class));
+            Long userId = event.getContentIfNotHandled();
+            if (userId != null) {
+                // The user id travels with the Intent, so MainActivity only ever loads this user's items.
+                startActivity(new Intent(this, MainActivity.class).putExtra(MainActivity.EXTRA_USER_ID, userId.longValue()));
                 finish();
             }
         });

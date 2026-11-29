@@ -9,7 +9,11 @@
 | `InventoryIndexTest` | empty inventory, case-insensitive lookup, legacy duplicate rows, prefix search with and without matches, sorting both ways, stale heap entries after update and delete, heap compaction after 1,000 random updates |
 | `ValidatorTest` | every validation rule and boundary, including phone number formats |
 | `PasswordHasherTest` | correct/incorrect password, unique salts, malformed stored values |
-| `ItemDaoTest` (instrumented) | insert, update, delete against real Room |
+| `ItemDaoTest` (instrumented) | per-user isolation, case-insensitive UNIQUE names, negative-quantity triggers, foreign key and cascade delete, injection-style text stored as data |
+| `MigrationTest` (instrumented) | version 1 to 2 keeps accounts and items, merges case duplicates, clamps negatives, enforces new rules; a failed migration rolls back |
+| `LegacyDatabaseImporterTest` (instrumented) | imports the original app's format, hashes passwords, deletes the old file; a failure rolls back and keeps the file |
+| `UserRepositoryTest` (instrumented) | login against Room, old Milestone Two hash upgraded on login |
+| `PasswordHashingBenchmarkTest` (instrumented) | timing only, see [database.md](database.md) |
 | `InventoryBenchmarkTest` (instrumented) | timing only, see [benchmark.md](benchmark.md) |
 
 ## Manual checklist (run on emulator/device)
@@ -44,3 +48,9 @@
 - `./gradlew testDebugUnitTest`: 51 tests, 0 failures
 - `./gradlew connectedDebugAndroidTest`: 4 tests (3 DAO + benchmark), 0 failures
 - Manual Milestone Three checks above: passed (see `screenshots/search-prefix.png` and `screenshots/sort-by-quantity.png`)
+
+## Results (November 29, 2026, Milestone Four, Pixel 6 emulator, Android 14)
+
+- `./gradlew testDebugUnitTest`: 56 tests, 0 failures
+- `./gradlew connectedDebugAndroidTest`: 20 tests (17 database + 3 benchmark), 0 failures
+- Manual: installed the original CS 360 APK, registered and added items, installed this version over it; the account logged in with its old password, the plain-text file was gone, and a second user saw only their own items. Five wrong passwords locked the form.
