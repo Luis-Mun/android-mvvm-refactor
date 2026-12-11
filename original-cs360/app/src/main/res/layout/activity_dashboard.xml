@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:orientation="vertical"
+    android:padding="16dp">
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Goal Weight: 180 lbs"
+        android:textSize="20sp"
+        android:textStyle="bold"
+        android:textColor="#388E3C"
+        android:layout_marginBottom="16dp"/>
+
+    <LinearLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:orientation="horizontal"
+        android:layout_marginBottom="24dp">
+
+        <EditText
+            android:id="@+id/weightInput"
+            android:layout_width="0dp"
+            android:layout_height="wrap_content"
+            android:layout_weight="1"
+            android:hint="Enter today's weight"
+            android:inputType="numberDecimal" />
+
+        <Button
+            android:id="@+id/buttonAddWeight"
+            android:layout_width="wrap_content"
+            android:layout_height="wrap_content"
+            android:text="Add Data" />
+    </LinearLayout>
+
+    <TextView
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:text="Weight History Grid"
+        android:textSize="18sp"
+        android:textStyle="bold"
+        android:layout_marginBottom="8dp"/>
+
+    <!-- Grid Layout using TableLayout -->
+    <TableLayout
+        android:layout_width="match_parent"
+        android:layout_height="wrap_content"
+        android:stretchColumns="0,1">
+
+        <!-- Grid Header -->
+        <TableRow android:background="#E0E0E0" android:padding="8dp">
+            <TextView android:text="Date" android:textStyle="bold"/>
+            <TextView android:text="Weight" android:textStyle="bold"/>
+            <TextView android:text="Action" android:textStyle="bold"/>
+        </TableRow>
+
+        <!-- Dummy Data Row 1 -->
+        <TableRow android:padding="8dp">
+            <TextView android:text="Aug 1, 2026"/>
+            <TextView android:text="185.5 lbs"/>
+            <Button android:text="Delete" android:textSize="10sp"/>
+        </TableRow>
+
+        <!-- Dummy Data Row 2 -->
+        <TableRow android:padding="8dp">
+            <TextView android:text="Aug 2, 2026"/>
+            <TextView android:text="184.2 lbs"/>
+            <Button android:text="Delete" android:textSize="10sp"/>
+        </TableRow>
+
+    </TableLayout>
+
+</LinearLayout>

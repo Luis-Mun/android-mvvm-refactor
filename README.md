@@ -4,6 +4,8 @@ An inventory-tracking Android app (Java) refactored from a single-Activity, raw-
 
 The original app (`FirstApp_LuisMunoz`, built for SNHU CS-360) did everything inside two Activities: SQL calls, validation, SMS permission handling and list refresh. This repo shows the same functionality reorganized so each layer has one job and the business logic is unit-testable without a device.
 
+> **Original vs. enhanced:** the app as first submitted in CS 360 is kept unchanged in [`original-cs360/`](original-cs360/). Everything else in this repository is the enhanced version built in CS 499. The ePortfolio is at https://luis-mun.github.io/.
+
 ## What the app does
 
 - Register / log in (passwords are stored as salted PBKDF2-HMAC-SHA512 hashes; 5 failed logins lock the form for 30 seconds)
